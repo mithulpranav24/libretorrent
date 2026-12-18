@@ -353,7 +353,7 @@ public class TorrentDetailsFragment extends Fragment {
         Torrent torrent = info.first;
         TorrentInfo ti = info.second;
         TorrentInfo oldTi = viewModel.info.getTorrentInfo();
-        boolean alreadyPaused = oldTi != null && oldTi.stateCode == TorrentStateCode.PAUSED;
+        boolean alreadyPaused = isPausedOrFinished(oldTi);
 
         viewModel.updateInfo(torrent, ti);
 
@@ -366,10 +366,15 @@ public class TorrentDetailsFragment extends Fragment {
         }
         downloadingMetadata = torrent.downloadingMetadata;
 
-        if (ti.stateCode == TorrentStateCode.PAUSED || alreadyPaused) {
+        if (isPausedOrFinished(ti) || alreadyPaused) {
             /* Redraw pause/resume menu */
             invalidateMenu();
         }
+    }
+
+    private static boolean isPausedOrFinished(@Nullable TorrentInfo ti) {
+        return ti != null && (ti.stateCode == TorrentStateCode.PAUSED
+                || ti.stateCode == TorrentStateCode.FINISHED);
     }
 
     private final ViewPager2.OnPageChangeCallback viewPagerListener = new ViewPager2.OnPageChangeCallback() {
@@ -396,7 +401,7 @@ public class TorrentDetailsFragment extends Fragment {
         MenuItem pauseResume = menu.findItem(R.id.pause_resume_torrent_menu);
         Torrent torrent = viewModel.info.getTorrent();
         TorrentInfo ti = viewModel.info.getTorrentInfo();
-        if (torrent == null || ti == null || ti.stateCode != TorrentStateCode.PAUSED) {
+        if (torrent == null || !isPausedOrFinished(ti)) {
             pauseResume.setTitle(R.string.pause_torrent);
             pauseResume.setIcon(R.drawable.ic_pause_24px);
         } else {

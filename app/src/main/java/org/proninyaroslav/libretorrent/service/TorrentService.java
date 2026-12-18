@@ -490,6 +490,7 @@ public class TorrentService extends Service {
             } else {
                 var stateString = switch (code) {
                     case PAUSED -> getString(R.string.torrent_status_paused);
+                    case FINISHED -> getString(R.string.torrent_status_finished);
                     case STOPPED -> getString(R.string.torrent_status_stopped);
                     case CHECKING -> getString(R.string.torrent_status_checking);
                     case DOWNLOADING_METADATA ->
