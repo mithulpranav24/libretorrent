@@ -703,12 +703,35 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (ti.numFiles() != p.length)
             return;
 
+        Priority[] oldPriorities = getFilePriorities();
         th.prioritizeFiles(p);
 
         // Restore first/last piece first option if necessary
         if (hasFirstLastPiecePriority) {
             applyFirstLastPiecePriority(true, priorities);
         }
+
+        if (torrent.visibility == Torrent.VISIBILITY_HIDDEN
+                && (!isFinished() || hasNewlyWantedIncompleteFile(oldPriorities, priorities, ti.files()))) {
+            torrent.visibility = Torrent.VISIBILITY_VISIBLE_NOTIFY_FINISHED;
+            repo.updateTorrent(torrent);
+        }
+    }
+
+    private boolean hasNewlyWantedIncompleteFile(Priority[] oldPriorities,
+                                                 Priority[] newPriorities,
+                                                 FileStorage fs) {
+        if (oldPriorities == null || oldPriorities.length != newPriorities.length)
+            return false;
+
+        long[] receivedBytes = getFilesReceivedBytes();
+        for (int i = 0; i < newPriorities.length; i++) {
+            if (oldPriorities[i] == Priority.IGNORE && newPriorities[i] != Priority.IGNORE) {
+                if (receivedBytes == null || i >= receivedBytes.length || receivedBytes[i] < fs.fileSize(i))
+                    return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -1275,28 +1298,34 @@ class TorrentDownloadImpl implements TorrentDownload {
         if (!sessionManager.isRunning())
             return TorrentStateCode.STOPPED;
 
-        if (isPaused())
+        if (sessionManager.isPaused())
             return TorrentStateCode.PAUSED;
 
-        if (!th.isValid())
+        if (stopped || !th.isValid())
             return TorrentStateCode.ERROR;
 
         TorrentStatus status = th.status();
-        boolean isPaused = isPaused(status);
 
-        if (isPaused && status.isFinished())
-            return TorrentStateCode.FINISHED;
-
-        if (isPaused && !status.isFinished())
-            return TorrentStateCode.PAUSED;
-
-        if (!isPaused && status.isFinished())
-            return TorrentStateCode.SEEDING;
-
-        return stateToStateCode(status.state());
+        return resolveStateCode(isPaused(status), status.isFinished(), status.state());
     }
 
-    private TorrentStateCode stateToStateCode(TorrentStatus.State state) {
+    @VisibleForTesting
+    static TorrentStateCode resolveStateCode(boolean isPaused,
+                                             boolean isFinished,
+                                             TorrentStatus.State state) {
+        if (isPaused && isFinished)
+            return TorrentStateCode.FINISHED;
+
+        if (isPaused)
+            return TorrentStateCode.PAUSED;
+
+        if (isFinished)
+            return TorrentStateCode.SEEDING;
+
+        return stateToStateCode(state);
+    }
+
+    private static TorrentStateCode stateToStateCode(TorrentStatus.State state) {
         return switch (state) {
             case CHECKING_RESUME_DATA, CHECKING_FILES -> TorrentStateCode.CHECKING;
             case DOWNLOADING_METADATA -> TorrentStateCode.DOWNLOADING_METADATA;

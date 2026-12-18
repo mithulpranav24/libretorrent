@@ -103,6 +103,10 @@ public interface TorrentSession
 
     void resumeAllManually();
 
+    void resumeAllManually(boolean skipFinished);
+
+    void pauseSeedingTorrents();
+
     void setMaxConnectionsPerTorrent(int connections);
 
     void setMaxUploadsPerTorrent(int uploads);
