@@ -1306,23 +1306,7 @@ class TorrentDownloadImpl implements TorrentDownload {
 
         TorrentStatus status = th.status();
 
-        return resolveStateCode(isPaused(status), status.isFinished(), status.state());
-    }
-
-    @VisibleForTesting
-    static TorrentStateCode resolveStateCode(boolean isPaused,
-                                             boolean isFinished,
-                                             TorrentStatus.State state) {
-        if (isPaused && isFinished)
-            return TorrentStateCode.FINISHED;
-
-        if (isPaused)
-            return TorrentStateCode.PAUSED;
-
-        if (isFinished)
-            return TorrentStateCode.SEEDING;
-
-        return stateToStateCode(state);
+        return TorrentStateCode.resolve(isPaused(status), status.isFinished(), stateToStateCode(status.state()));
     }
 
     private static TorrentStateCode stateToStateCode(TorrentStatus.State state) {

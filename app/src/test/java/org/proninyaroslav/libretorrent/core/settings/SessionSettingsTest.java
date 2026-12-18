@@ -116,4 +116,19 @@ public class SessionSettingsTest
         assertEquals(0, SessionSettings.DEFAULT_I2P_INBOUND_LENGTH_VARIANCE);
         assertEquals(0, SessionSettings.DEFAULT_I2P_OUTBOUND_LENGTH_VARIANCE);
     }
+
+    @Test
+    public void disableSeedingDefaultsAndCopy()
+    {
+        SessionSettings s = new SessionSettings();
+        assertFalse("disableSeeding should be disabled by default", s.disableSeeding);
+        assertFalse(SessionSettings.DEFAULT_DISABLE_SEEDING);
+
+        s.disableSeeding = true;
+        SessionSettings copy = new SessionSettings(s);
+        assertTrue("disableSeeding should be copied", copy.disableSeeding);
+
+        copy.disableSeeding = false;
+        assertTrue("Original disableSeeding should not be mutated by copy", s.disableSeeding);
+    }
 }
