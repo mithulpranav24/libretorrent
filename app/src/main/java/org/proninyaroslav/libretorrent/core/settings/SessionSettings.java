@@ -70,6 +70,7 @@ public class SessionSettings
     public static final boolean DEFAULT_USE_RANDOM_PORT = true;
     public static final boolean DEFAULT_VALIDATE_HTTPS_TRACKERS = true;
     public static final boolean DEFAULT_POSIX_DISK_IO = false;
+    public static final boolean DEFAULT_DISABLE_SEEDING = false;
     // I2P defaults
     public static final String DEFAULT_I2P_HOSTNAME = "127.0.0.1";
     public static final int DEFAULT_I2P_PORT = 7656;
@@ -124,6 +125,7 @@ public class SessionSettings
     public String[] defaultTrackersList = new String[]{};
     public boolean validateHttpsTrackers = DEFAULT_VALIDATE_HTTPS_TRACKERS;
     public boolean posixDiskIo = DEFAULT_POSIX_DISK_IO;
+    public boolean disableSeeding = DEFAULT_DISABLE_SEEDING;
 
     // I2P settings
     public boolean i2pEnabled = false;
@@ -184,6 +186,7 @@ public class SessionSettings
         this.defaultTrackersList = other.defaultTrackersList;
         this.validateHttpsTrackers = other.validateHttpsTrackers;
         this.posixDiskIo = other.posixDiskIo;
+        this.disableSeeding = other.disableSeeding;
 
         this.i2pEnabled = other.i2pEnabled;
         this.i2pHostname = other.i2pHostname;

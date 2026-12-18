@@ -107,6 +107,10 @@ public interface SettingsRepository
 
     void shutdownDownloadsComplete(boolean val);
 
+    boolean disableSeeding();
+
+    void disableSeeding(boolean val);
+
     boolean cpuDoNotSleep();
 
     void cpuDoNotSleep(boolean val);
