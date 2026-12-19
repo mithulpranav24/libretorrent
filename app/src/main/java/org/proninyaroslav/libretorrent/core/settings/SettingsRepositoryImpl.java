@@ -75,6 +75,7 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         static final boolean autostart = false;
         static final boolean keepAlive = true;
         static final boolean shutdownDownloadsComplete = false;
+        static final boolean disableSeeding = SessionSettings.DEFAULT_DISABLE_SEEDING;
         static final boolean cpuDoNotSleep = false;
         static final boolean onlyCharging = false;
         static final boolean batteryControl = false;
@@ -267,6 +268,7 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         }
         settings.validateHttpsTrackers = validateHttpsTrackers();
         settings.posixDiskIo = posixDiskIo();
+        settings.disableSeeding = disableSeeding();
 
         settings.proxyType = SessionSettings.ProxyType.fromValue(proxyType());
         settings.proxyAddress = proxyAddress();
@@ -530,6 +532,19 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     public void shutdownDownloadsComplete(boolean val) {
         pref.edit()
                 .putBoolean(appContext.getString(R.string.pref_key_shutdown_downloads_complete), val)
+                .apply();
+    }
+
+    @Override
+    public boolean disableSeeding() {
+        return pref.getBoolean(appContext.getString(R.string.pref_key_disable_seeding),
+                Default.disableSeeding);
+    }
+
+    @Override
+    public void disableSeeding(boolean val) {
+        pref.edit()
+                .putBoolean(appContext.getString(R.string.pref_key_disable_seeding), val)
                 .apply();
     }
 

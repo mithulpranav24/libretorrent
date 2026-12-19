@@ -478,10 +478,15 @@ public class TorrentEngine {
                     if (task == null)
                         return;
                     try {
-                        if (task.isPaused())
-                            task.resumeManually();
-                        else
+                        if (task.isPaused()) {
+                            if (pref.disableSeeding() && task.isFinished()) {
+                                showSeedingDisabledToast();
+                            } else {
+                                task.resumeManually();
+                            }
+                        } else {
                             task.pauseManually();
+                        }
 
                     } catch (Exception e) {
                         /* Ignore */
@@ -648,7 +653,7 @@ public class TorrentEngine {
     public void resumeAll() {
         disposables.add(Completable.fromRunnable(() -> {
                     if (isRunning())
-                        session.resumeAllManually();
+                        session.resumeAllManually(pref.disableSeeding());
 
                 }).subscribeOn(Schedulers.io())
                 .subscribe());
@@ -1280,32 +1285,12 @@ public class TorrentEngine {
                 saveTorrentFileIn(repo.getTorrentById(id),
                         Uri.parse(pref.saveTorrentFilesIn()));
 
-            if (checkPauseTorrents()) {
-                disposables.add(Completable.fromRunnable(() -> {
-                            if (!isRunning())
-                                return;
-                            TorrentDownload task = session.getTask(id);
-                            if (task != null)
-                                task.pause();
-
-                        }).subscribeOn(Schedulers.io())
-                        .subscribe());
-            }
+            pauseOnAddOrLoadIfNeeded(id);
         }
 
         @Override
         public void onTorrentLoaded(@NonNull String id) {
-            if (checkPauseTorrents()) {
-                disposables.add(Completable.fromRunnable(() -> {
-                            if (!isRunning())
-                                return;
-                            TorrentDownload task = session.getTask(id);
-                            if (task != null)
-                                task.pause();
-
-                        }).subscribeOn(Schedulers.io())
-                        .subscribe());
-            }
+            pauseOnAddOrLoadIfNeeded(id);
         }
 
         @Override
@@ -1317,6 +1302,12 @@ public class TorrentEngine {
                                 notifier.makeTorrentFinishedNotify(torrent);
                                 if (torrent.visibility != Torrent.VISIBILITY_HIDDEN)
                                     markAsHiddenSync(torrent);
+
+                                if (pref.disableSeeding()) {
+                                    TorrentDownload task = session.getTask(id);
+                                    if (task != null)
+                                        task.pauseManually();
+                                }
 
                                 if (pref.moveAfterDownload()) {
                                     String curPath = torrent.downloadPath.toString();
@@ -1668,6 +1659,19 @@ public class TorrentEngine {
                         .show();
             }
 
+        } else if (key.equals(appContext.getString(R.string.pref_key_disable_seeding))) {
+            boolean disableSeeding = pref.disableSeeding();
+            SessionSettings s = session.getSettings();
+            s.disableSeeding = disableSeeding;
+            session.setSettings(s);
+            if (disableSeeding) {
+                disposables.add(Completable.fromRunnable(() -> {
+                            if (isRunning())
+                                session.pauseSeedingTorrents();
+                        }).subscribeOn(Schedulers.io())
+                        .subscribe());
+            }
+
         } else if (key.equals(appContext.getString(R.string.pref_key_i2p_enabled)) ||
                 key.equals(appContext.getString(R.string.pref_key_i2p_hostname)) ||
                 key.equals(appContext.getString(R.string.pref_key_i2p_port)) ||
@@ -1683,5 +1687,37 @@ public class TorrentEngine {
 
         if (reschedule)
             rescheduleTorrents();
+    }
+
+    private void pauseOnAddOrLoadIfNeeded(@NonNull String id) {
+        boolean pauseAll = checkPauseTorrents();
+        boolean disableSeeding = pref.disableSeeding();
+        if (!pauseAll && !disableSeeding) {
+            return;
+        }
+
+        disposables.add(Completable.fromRunnable(() -> {
+                    if (!isRunning())
+                        return;
+                    TorrentDownload task = session.getTask(id);
+                    if (task == null)
+                        return;
+                    if (disableSeeding && task.isFinished() && !task.isPaused()) {
+                        task.pauseManually();
+                    } else if (pauseAll) {
+                        task.pause();
+                    }
+                }).subscribeOn(Schedulers.io())
+                .subscribe());
+    }
+
+    private void showSeedingDisabledToast() {
+        disposables.add(Completable.fromRunnable(() -> Toast.makeText(
+                        appContext,
+                        R.string.seeding_disabled_warning,
+                        Toast.LENGTH_SHORT
+                ).show())
+                .subscribeOn(AndroidSchedulers.mainThread())
+                .subscribe());
     }
 }

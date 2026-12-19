@@ -525,8 +525,10 @@ public class TorrentSessionImpl extends SessionManager
             return;
         }
 
+        boolean newlyWantedFiles = false;
         task.setSequentialDownload(params.sequentialDownload);
         if (params.filePriorities != null) {
+            newlyWantedFiles = hasNewlyWantedFiles(task.getFilePriorities(), params.filePriorities);
             task.prioritizeFiles(params.filePriorities);
         }
         task.setFirstLastPiecePriority(params.firstLastPiecePriority);
@@ -540,9 +542,20 @@ public class TorrentSessionImpl extends SessionManager
 
         if (params.addPaused) {
             task.pauseManually();
-        } else {
+        } else if (!settings.disableSeeding || !task.isFinished() || newlyWantedFiles) {
             task.resumeManually();
         }
+    }
+
+    private static boolean hasNewlyWantedFiles(Priority[] oldPriorities, Priority[] newPriorities) {
+        if (oldPriorities == null || newPriorities == null || oldPriorities.length != newPriorities.length)
+            return false;
+
+        for (int i = 0; i < newPriorities.length; i++) {
+            if (oldPriorities[i] == Priority.IGNORE && newPriorities[i] != Priority.IGNORE)
+                return true;
+        }
+        return false;
     }
 
     private void mergeTrackersAndSeeds(String id, AddTorrentParams params, byte[] bencode) throws IOException {
@@ -736,6 +749,8 @@ public class TorrentSessionImpl extends SessionManager
         for (TorrentDownload task : torrentTasks.values()) {
             if (task == null)
                 continue;
+            if (settings.disableSeeding && task.isFinished())
+                continue;
             task.resume();
         }
     }
@@ -754,13 +769,33 @@ public class TorrentSessionImpl extends SessionManager
 
     @Override
     public void resumeAllManually() {
+        resumeAllManually(settings.disableSeeding);
+    }
+
+    @Override
+    public void resumeAllManually(boolean skipFinished) {
         if (operationNotAllowed())
             return;
 
         for (TorrentDownload task : torrentTasks.values()) {
             if (task == null)
                 continue;
+            if (skipFinished && task.isFinished())
+                continue;
             task.resumeManually();
+        }
+    }
+
+    @Override
+    public void pauseSeedingTorrents() {
+        if (operationNotAllowed())
+            return;
+
+        for (TorrentDownload task : torrentTasks.values()) {
+            if (task == null)
+                continue;
+            if ((task.isFinished() || task.isSeeding()) && !task.isPaused())
+                task.pauseManually();
         }
     }
 
@@ -1714,11 +1749,18 @@ public class TorrentSessionImpl extends SessionManager
         if (ec.value() != 0)
             throw new IllegalArgumentException("Unable to read the resume data: " + ec.message());
 
+        Torrent torrent = repo.getTorrentById(id);
+        boolean manuallyPaused = torrent != null && torrent.manuallyPaused;
+
         torrent_flags_t flags = p.getFlags();
         /* Disable force saving resume data, because they already have */
         flags = flags.and_(TorrentFlags.NEED_SAVE_RESUME.inv());
 
-        if (settings.autoManaged)
+        if (manuallyPaused)
+            flags = flags.or_(TorrentFlags.PAUSED);
+
+        boolean isPaused = flags.and_(TorrentFlags.PAUSED).non_zero();
+        if (settings.autoManaged && !manuallyPaused && !isPaused)
             flags = flags.or_(TorrentFlags.AUTO_MANAGED);
         else
             flags = flags.and_(TorrentFlags.AUTO_MANAGED.inv());

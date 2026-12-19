@@ -80,4 +80,23 @@ public enum TorrentStateCode
     {
         return value;
     }
+
+    /**
+     * Resolves the effective torrent state from libtorrent pause and finish flags.
+     */
+    public static TorrentStateCode resolve(boolean isPaused,
+                                           boolean isFinished,
+                                           TorrentStateCode activeState)
+    {
+        if (isPaused && isFinished)
+            return FINISHED;
+
+        if (isPaused)
+            return PAUSED;
+
+        if (isFinished)
+            return SEEDING;
+
+        return activeState;
+    }
 }

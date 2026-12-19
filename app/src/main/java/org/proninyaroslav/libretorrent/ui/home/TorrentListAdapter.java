@@ -203,7 +203,8 @@ public class TorrentListAdapter extends ListAdapter<TorrentListItem, TorrentList
             });
 
             var pauseButton = (MaterialButton) binding.pauseButton;
-            boolean isPaused = item.stateCode == TorrentStateCode.PAUSED;
+            boolean isPaused = item.stateCode == TorrentStateCode.PAUSED
+                    || item.stateCode == TorrentStateCode.FINISHED;
             pauseButton.setChecked(!isPaused);
             pauseButton.setContentDescription(context.getString(
                     isPaused ? R.string.resume_torrent : R.string.pause_torrent

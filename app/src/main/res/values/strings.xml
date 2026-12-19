@@ -275,6 +275,7 @@
     <string name="piece_map">Pieces map</string>
     <string name="resume_torrent">Resume</string>
     <string name="pause_torrent">Pause</string>
+    <string name="seeding_disabled_warning">Seeding is disabled in settings</string>
     <string name="share_magnet">Share magnet</string>
     <string name="save_torrent_file">Save torrent file</string>
     <string name="torrent_speed_limit">Speed limit</string>
@@ -495,6 +496,8 @@
     <string name="pref_keep_alive_summary">Leaves the app running in the background. (Still respects closing the app when all downloads finish.)</string>
     <string name="pref_shutdown_downloads_complete_title">Close after finishing all downloads</string>
     <string name="pref_shutdown_downloads_complete_summary">Turns off the app when everything is downloaded.</string>
+    <string name="pref_disable_seeding_title">Stop seeding when download completes</string>
+    <string name="pref_disable_seeding_summary">Automatically pauses torrents once downloading finishes so they do not seed.</string>
     <string name="pref_cpu_do_not_sleep_title">Keep device awake</string>
     <string name="pref_cpu_do_not_sleep_summary">Use if the download speed reduces when the screen turns off. (Increases battery usage.)</string>
     <string name="pref_download_and_upload_only_when_charging_title">Only download and upload when charging.</string>

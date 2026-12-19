@@ -38,7 +38,9 @@ public class TorrentFilterCollection {
     }
 
     public static TorrentFilter statusDownloaded() {
-        return (state) -> state.stateCode == TorrentStateCode.SEEDING || state.receivedBytes == state.totalBytes;
+        return (state) -> state.stateCode == TorrentStateCode.SEEDING
+                || state.stateCode == TorrentStateCode.FINISHED
+                || state.receivedBytes == state.totalBytes;
     }
 
     public static TorrentFilter statusDownloadingMetadata() {

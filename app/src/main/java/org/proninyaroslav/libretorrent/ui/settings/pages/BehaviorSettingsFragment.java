@@ -90,6 +90,13 @@ public class BehaviorSettingsFragment extends CustomPreferenceFragment
             bindOnPreferenceChangeListener(shutdownComplete);
         }
 
+        String keyDisableSeeding = getString(R.string.pref_key_disable_seeding);
+        SwitchPreferenceCompat disableSeeding = findPreference(keyDisableSeeding);
+        if (disableSeeding != null) {
+            disableSeeding.setChecked(pref.disableSeeding());
+            bindOnPreferenceChangeListener(disableSeeding);
+        }
+
         String keyCpuSleep = getString(R.string.pref_key_cpu_do_not_sleep);
         SwitchPreferenceCompat cpuSleep = findPreference(keyCpuSleep);
         if (cpuSleep != null) {
@@ -203,6 +210,9 @@ public class BehaviorSettingsFragment extends CustomPreferenceFragment
 
         } else if (preference.getKey().equals(getString(R.string.pref_key_shutdown_downloads_complete))) {
             pref.shutdownDownloadsComplete((boolean) newValue);
+
+        } else if (preference.getKey().equals(getString(R.string.pref_key_disable_seeding))) {
+            pref.disableSeeding((boolean) newValue);
 
         } else if (preference.getKey().equals(getString(R.string.pref_key_cpu_do_not_sleep))) {
             pref.cpuDoNotSleep((boolean) newValue);
